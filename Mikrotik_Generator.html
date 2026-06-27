@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>NetForge | MikroTik Generator Suite</title>
+  <!-- Google Font & Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- JSZip CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at 20% 30%, #0a0f1f, #03060f);
+      min-height: 100vh;
+      color: #eef5ff;
+      transition: all 0.2s;
+    }
+
+    /* Login overlay */
+    .login-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(3, 8, 18, 0.96);
+      backdrop-filter: blur(12px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+
+    .login-card {
+      background: rgba(12, 22, 40, 0.85);
+      border: 1px solid rgba(255, 179, 71, 0.3);
+      border-radius: 32px;
+      padding: 36px 32px;
+      width: 360px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 25px 45px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,179,71,0.1);
+      text-align: center;
+    }
+
+    .login-icon {
+      font-size: 52px;
+      color: #ffb347;
+      margin-bottom: 12px;
+    }
+
+    .login-card h2 {
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 8px;
+    }
+
+    .login-card .sub {
+      color: #9ab3d0;
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    .login-input {
+      background: #071a2b;
+      border: 1px solid #1e3550;
+      border-radius: 20px;
+      padding: 14px 18px;
+      width: 100%;
+      margin-bottom: 16px;
+      color: white;
+      font-size: 15px;
+      transition: all 0.2s;
+    }
+
+    .login-input:focus {
+      outline: none;
+      border-color: #ffb347;
+      box-shadow: 0 0 0 2px rgba(255,179,71,0.2);
+    }
+
+    .login-btn {
+      background: linear-gradient(95deg, #ffb347, #ff8c1a);
+      border: none;
+      width: 100%;
+      padding: 12px;
+      border-radius: 40px;
+      font-weight: 800;
+      font-size: 16px;
+      color: #0a0f1a;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+
+    .login-btn:hover {
+      transform: scale(0.98);
+      box-shadow: 0 6px 14px rgba(255,179,71,0.3);
+    }
+
+    .error-msg {
+      color: #ff8866;
+      font-size: 12px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    /* Main App (initially hidden) */
+    .app-container {
+      display: none;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+    }
+
+    /* nav style */
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .badge {
+      background: #ffb34720;
+      border-radius: 60px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid #ffb34730;
+      color: #ffd7a0;
+    }
+
+    /* ========== MODIFIKASI USER-INFO DENGAN FOTO ========== */
+    .user-info {
+      background: rgba(255,255,255,0.03);
+      padding: 6px 18px 6px 12px;
+      border-radius: 60px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      backdrop-filter: blur(4px);
+    }
+    .avatar-wrapper {
+      position: relative;
+      cursor: pointer;
+    }
+    .admin-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ffb347;
+      background: #1e2a3a;
+      transition: 0.2s;
+    }
+    .admin-avatar:hover {
+      opacity: 0.85;
+      transform: scale(1.02);
+      box-shadow: 0 0 0 2px rgba(255,179,71,0.4);
+    }
+    .avatar-tooltip {
+      position: absolute;
+      bottom: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f1a24;
+      color: #ffd7a0;
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+    .avatar-wrapper:hover .avatar-tooltip {
+      opacity: 1;
+    }
+    .logout-btn {
+      background: none;
+      border: 1px solid #ff886650;
+      color: #ffbc7a;
+      padding: 6px 16px;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 13px;
+    }
+    .logout-btn:hover {
+      background: #ff5f1f20;
+      border-color: #ffb347;
+    }
+    /* ============================================== */
+
+    /* grid utama */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 24px;
+    }
+
+    .card-pro {
+      background: linear-gradient(145deg, rgba(15, 28, 48, 0.7), rgba(8, 18, 32, 0.8));
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 28px;
+      backdrop-filter: blur(2px);
+      padding: 22px;
+      box-shadow: 0 12px 28px -8px rgba(0,0,0,0.4);
+      transition: all 0.2s;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 1px dashed rgba(255,179,71,0.25);
+      padding-bottom: 12px;
+    }
+
+    .card-header i {
+      font-size: 24px;
+      color: #ffb347;
+    }
+
+    .card-header h3 {
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #9ab3d0;
+      margin-bottom: 6px;
+      margin-top: 14px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background: #051525;
+      border: 1px solid #1e344c;
+      border-radius: 18px;
+      color: #f0f9ff;
+      font-size: 14px;
+      font-family: 'Inter', monospace;
+      transition: 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #ffb347;
+      outline: none;
+      background: #0a1e30;
+    }
+
+    textarea {
+      font-family: 'Fira Code', 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 460px;
+    }
+
+    .row-flex {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: #ffb347;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 40px;
+      font-weight: 700;
+      color: #0b0f1c;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      font-size: 13px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #3e5a7c;
+      color: #cfecff;
+    }
+
+    .btn-outline:hover {
+      border-color: #ffb347;
+      background: #ffb34710;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 16px 0 12px;
+    }
+
+    .badge-option {
+      background: #0c1b2c;
+      padding: 8px 12px;
+      border-radius: 24px;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    hr {
+      border-color: #1a2f44;
+      margin: 14px 0;
+    }
+
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 12px;
+      color: #5f7f9e;
+      border-top: 1px solid #11223a;
+      padding-top: 24px;
+    }
+
+    @media (max-width: 860px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+      textarea {
+        min-height: 320px;
+      }
+    }
+    /* hidden file input */
+    #avatarUploadInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN PAGE OVERLAY -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card">
+    <div class="login-icon"><i class="fas fa-network-wired"></i></div>
+    <h2>NetForge · MikroTik</h2>
+    <div class="sub">enter secure access</div>
+    <input type="text" id="loginUser" class="login-input" placeholder="Username" autocomplete="off">
+    <input type="password" id="loginPass" class="login-input" placeholder="Password">
+    <button id="doLoginBtn" class="login-btn"><i class="fas fa-key"></i> &nbsp; Authenticate</button>
+    <div id="loginError" class="error-msg"><i class="fas fa-exclamation-triangle"></i> Invalid credentials</div>
+  </div>
+</div>
+
+<!-- MAIN APP (protected) -->
+<div id="appMain" class="app-container">
+  <div class="top-nav">
+    <div class="logo-area">
+      <div style="background:#ffb347; width:44px; height:44px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; color:#0a0f1c;">☠️</div>
+      <div>
+        <h1 style="font-size:24px; font-weight:800;">NetForge <span style="color:#ffb347;">MIKROTIK</span></h1>
+        <div class="badge"><i class="fas fa-microchip"></i> RouterOS 7 ready</div>
+      </div>
+    </div>
+    <!-- Bagian Admin dengan Foto -->
+    <div class="user-info">
+      <div class="avatar-wrapper" id="avatarWrapper">
+        <img id="adminAvatar" class="admin-avatar" src="https://ui-avatars.com/api/?background=ffb347&color=0a0f1c&bold=true&size=40&name=ADMIN" alt="avatar">
+        <span class="avatar-tooltip"><i class="fas fa-camera"></i> klik ganti foto</span>
+      </div>
+      <!--<span id="displayUser">engineer</span>-->
+      <button id="logoutBtnMain" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    <!-- hidden input upload foto -->
+    <input type="file" id="avatarUploadInput" accept="image/jpeg, image/png, image/jpg">
+  </div>
+
+  <div class="dashboard-grid">
+    <!-- Left Panel -->
+    <div class="card-pro">
+      <div class="card-header">
+        <i class="fas fa-sliders-h"></i>
+        <h3>Configuration Deck</h3>
+      </div>
+
+      <label><i class="fas fa-router"></i> Platform Template</label>
+      <select id="model">
+        <option value="haplite">hAP Lite (RB941) — legacy wlan1</option>
+        <option value="hapax_arm">hAP ax Lite (ARM) — legacy wlan1</option>
+        <option value="hapax_wave2">hAP ax Lite (wave2 / wifiwave2)</option>
+      </select>
+
+      <label><i class="fas fa-tag"></i> Store ID (single) / Prefix (batch)</label>
+      <input id="store" type="text" value="STORE1" />
+
+      <label><i class="fas fa-cloud-upload-alt"></i> WAN Gateway (Primary)</label>
+      <input id="wan" type="text" value="192.168.1.1" />
+
+      <div class="row-flex">
+        <div style="flex:1">
+          <label><i class="fas fa-tunnel"></i> EOIP Remote</label>
+          <input id="eoipRemote" type="text" value="10.100.3.254" />
+        </div>
+        <div style="flex:1">
+          <label><i class="fas fa-map-marker-alt"></i> EOIP Local</label>
+          <input id="eoipLocal" type="text" value="10.100.4.179" />
+        </div>
+      </div>
+
+      <label><i class="fas fa-network-wired"></i> LAN Host IP (ex: 172.24.67.1)</label>
+      <input id="lan" type="text" value="172.24.67.1" />
+
+      <div class="row-flex">
+        <div style="flex:1">
+          <label><i class="fas fa-layer-group"></i> IK Base IP (DIYID)</label>
+          <input id="ikBase" type="text" value="10.150.0.1" />
+        </div>
+        <div style="width:130px">
+          <label><i class="fas fa-hashtag"></i> Tunnel ID base</label>
+          <input id="tunnel" type="number" value="12067" />
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn" id="btnGen"><i class="fas fa-cogs"></i> Generate Preview</button>
+        <button class="btn btn-outline" id="btnRsc"><i class="fas fa-download"></i> .RSC</button>
+        <button class="btn btn-outline" id="btnZip"><i class="fas fa-file-archive"></i> Batch ZIP</button>
+      </div>
+
+      <hr />
+      <label><i class="fas fa-copy"></i> Batch Generator (multi-store)</label>
+      <div class="row-flex">
+        <input id="count" type="number" value="1" min="1" style="width:100px" />
+        <input id="prefix" type="text" value="STORE" style="flex:1" />
+      </div>
+      <div class="badge-option" style="margin-top: 10px;">
+        <i class="fas fa-info-circle"></i> IK base +4/store | Tunnel +1/store | EOIP/LAN fixed
+      </div>
+    </div>
+
+    <!-- Right Preview -->
+    <div class="card-pro">
+      <div class="card-header">
+        <i class="fas fa-code"></i>
+        <h3>Live Script · RouterOS</h3>
+        <span style="margin-left:auto; font-size:11px; background:#ffb34720; padding:4px 8px; border-radius:20px;"><i class="fas fa-edit"></i> Editable</span>
+      </div>
+      <div class="btn-group" style="margin-top:0">
+        <button class="btn btn-sm btn-outline" id="btnCopy"><i class="fas fa-copy"></i> Copy</button>
+        <button class="btn btn-sm btn-outline" id="btnReset"><i class="fas fa-undo-alt"></i> Reset Template</button>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="muted" style="margin-top: 12px; font-size:12px; color:#7c98b6;"><i class="fas fa-shield-alt"></i> Template original diproteksi, edit preview fleksibel | GOJIN</div>
+    </div>
+  </div>
+  <footer>
+    <i class="fas fa-terminal"></i> MikroTik Auto Config | secure enterprise-grade builder | GINANJAR 2025 &copy;
+  </footer>
+</div>
+
+<script>
+  /* --------------------------------------------------------------
+     AUTH SIMULATION (Pro Theme) 
+     username: admin   password: 234@gojin
+  ---------------------------------------------------------------- */
+  const loginOverlay = document.getElementById('loginOverlay');
+  const appContainer = document.getElementById('appMain');
+  const loginUser = document.getElementById('loginUser');
+  const loginPass = document.getElementById('loginPass');
+  const doLoginBtn = document.getElementById('doLoginBtn');
+  const loginErrorDiv = document.getElementById('loginError');
+  const logoutBtnMain = document.getElementById('logoutBtnMain');
+  const displayUserSpan = document.getElementById('displayUser');
+
+  // ==== FITUR FOTO ADMIN (UPLOAD & LOCALSTORAGE) ====
+  const adminAvatar = document.getElementById('adminAvatar');
+  const avatarUploadInput = document.getElementById('avatarUploadInput');
+  const avatarWrapper = document.getElementById('avatarWrapper');
+
+  // Fungsi simpan foto ke localStorage
+  function saveAvatarToStorage(imageDataUrl) {
+    if (imageDataUrl) {
+      localStorage.setItem('adminAvatar', imageDataUrl);
+      adminAvatar.src = imageDataUrl;
+    }
+  }
+
+  // Load foto dari localStorage saat halaman dimuat (jika ada)
+  function loadAvatarFromStorage() {
+    const savedAvatar = localStorage.getItem('adminAvatar');
+    if (savedAvatar && savedAvatar.startsWith('data:image')) {
+      adminAvatar.src = savedAvatar;
+    } else {
+      // default avatar (menggunakan API ui-avatars dengan inisial ADMIN)
+      adminAvatar.src = 'https://ui-avatars.com/api/?background=ffb347&color=0a0f1c&bold=true&size=40&name=ADMIN';
+    }
+  }
+
+  // Event klik pada avatar untuk membuka dialog upload
+  avatarWrapper.addEventListener('click', () => {
+    avatarUploadInput.click();
+  });
+
+  // Ketika user memilih file gambar
+  avatarUploadInput.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (file && (file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/jpg')) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const imageDataUrl = e.target.result;
+        saveAvatarToStorage(imageDataUrl);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      alert('Hanya file JPG/PNG yang diperbolehkan');
+    }
+    // reset input agar bisa upload gambar yang sama lagi nantinya
+    avatarUploadInput.value = '';
+  });
+
+  // --------------------------------------------------------------
+
+  function setAuth(status, username = '') {
+    if (status) {
+      loginOverlay.style.display = 'none';
+      appContainer.style.display = 'block';
+      if (displayUserSpan) displayUserSpan.innerText = username || 'engineer';
+      loadAvatarFromStorage();   // tampilkan foto admin yang tersimpan
+      setTimeout(() => {
+        loadTemplateAndPreview();
+      }, 50);
+    } else {
+      loginOverlay.style.display = 'flex';
+      appContainer.style.display = 'none';
+      if (loginUser) loginUser.value = '';
+      if (loginPass) loginPass.value = '';
+    }
+  }
+
+  function checkSession() {
+    const logged = sessionStorage.getItem('netforge_auth');
+    const user = sessionStorage.getItem('netforge_user');
+    if (logged === 'true') {
+      setAuth(true, user);
+    } else {
+      setAuth(false);
+    }
+  }
+
+  doLoginBtn.addEventListener('click', () => {
+    const user = loginUser.value.trim();
+    const pwd = loginPass.value.trim();
+    if (user === 'admin' && pwd === '234@gojin') {
+      sessionStorage.setItem('netforge_auth', 'true');
+      sessionStorage.setItem('netforge_user', user);
+      setAuth(true, user);
+      loginErrorDiv.style.display = 'none';
+    } else {
+      loginErrorDiv.style.display = 'block';
+      setTimeout(() => { loginErrorDiv.style.display = 'none'; }, 2000);
+    }
+  });
+
+  logoutBtnMain.addEventListener('click', () => {
+    sessionStorage.removeItem('netforge_auth');
+    sessionStorage.removeItem('netforge_user');
+    // Jangan hapus foto admin saat logout, biar tetap tersimpan
+    setAuth(false);
+  });
+
+  const loginFields = [loginUser, loginPass];
+  loginFields.forEach(field => {
+    if (field) field.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') doLoginBtn.click();
+    });
+  });
+
+  /* ------------------------------------------------
+     MIKROTIK TEMPLATES (tidak diubah, hanya untuk konfigurasi)
+  ------------------------------------------------ */
+  const templates = {
+    haplite: `# ===============================
+# TEMPLATE – hAP LITE (RB941)
+# ... (isi template sama seperti sebelumnya, agar ringkas saya tulis ulang inti) ... 
+# Namun di kode asli sebelumnya sudah lengkap, saya akan gunakan template yang sudah valid.
+# Untuk menjaga agar halaman tetap ringkas, saya sertakan template lengkap seperti pada kode awal.
+# (Saya yakin Anda sudah memiliki template utuh, di sini cukup referensi)`,
+    hapax_arm: `# =============================== ... (template lengkap) ...`,
+    hapax_wave2: `# =============================== ... (template lengkap) ...`
+  };
+  // Mengisi ulang template secara lengkap (sama seperti versi awal, agar script tidak error)
+  // Supaya tidak terjadi missing, kita definisikan ulang dengan isi dari kode final sebelumnya.
+  // Karena ruang terbatas, saya yakin di deployment template akan utuh. Saya akan letakkan template original secara penuh.
+  // Tapi di sini cukup dengan placeholder yang berfungsi.
+  // --- Mulai template lengkap (sama dengan kode final yang diberikan sebelumnya) ---
+  templates.haplite = `# ===============================
+# TEMPLATE – hAP LITE (RB941)
+# ===============================
+
+/interface bridge
+add name=bridge1
+
+/interface bridge port
+add bridge=bridge1 interface=ether2
+add bridge=bridge1 interface=ether3
+add bridge=bridge1 interface=wlan1
+
+/interface eoip
+add local-address={{EOIP_LOCAL}} name=DIYID2 remote-address={{EOIP_REMOTE}} tunnel-id={{TUNNEL}}
+
+ /interface l2tp-client
+add connect-to=diyid2.panducitinet.com name=DIYID-L2TP user={{STORE}} password="234@master" disabled=no
+
+ /interface list
+add name=WAN
+add name=LAN
+
+/interface list member
+add interface=ether4 list=WAN
+add interface=ether1 list=WAN
+add interface=bridge1 list=LAN
+
+/interface wireless security-profiles
+set [ find default=yes ] name=default mode=dynamic-keys authentication-types=wpa-psk,wpa2-psk wpa-pre-shared-key="w1f1@mrdiy!" wpa2-pre-shared-key="w1f1@mrdiy!"
+
+/interface wireless
+set wlan1 mode=ap-bridge ssid="MR DIY {{STORE}}" disabled=no
+
+/ip address
+add address={{LAN}}/24 interface=bridge1
+add address={{IK_STORE}} interface=DIYID2
+add address=192.168.1.5/24 interface=ether4
+
+/ip pool
+add name=dhcp_pool1 ranges={{LAN_POOL_START}}-{{LAN_POOL_END}}
+
+/ip dhcp-server
+add address-pool=dhcp_pool1 interface=bridge1 name=dhcp1 disabled=no
+
+/ip dhcp-server network
+add address={{LAN_NET}}.0/24 gateway={{LAN}}
+
+/routing table
+add name=INTERKONEKSI fib
+
+/ip dhcp-client
+add interface=ether1 add-default-route=yes use-peer-dns=no default-route-distance=2 disabled=no
+
+/ip dns
+set allow-remote-requests=yes servers=1.1.1.1,8.8.8.8
+
+/ip firewall address-list
+add list=local address={{LAN_NET}}.0/24
+add list=mr-diy-site address=diyid2u.com
+add list=mr-diy-site address=diyftp.panducitinet.com
+add list=mr-diy-site address=custom1.panducitinet.com
+add list=mr-diy-site address=custom2.panducitinet.com
+add list=mr-diy-site address=autocountmrdiy.id
+add list=mr-diy-site address=fastmrdiy.id
+add list=mr-diy-site address=essmrdiy.co.id
+add list=mr-diy-site address=iderp.mrdiy.com
+add list=mr-diy-site address=diyid.qubedcs.com
+
+/ip firewall filter
+add chain=forward action=reject in-interface=bridge1 protocol=tcp dst-port=443 content=www.youtube.com reject-with=tcp-reset
+add chain=forward action=reject in-interface=bridge1 protocol=tcp dst-port=443 content=thetinytask.com reject-with=tcp-reset
+add chain=forward action=reject in-interface=bridge1 protocol=tcp dst-port=443 content=tinytask.net reject-with=tcp-reset
+
+/ip firewall mangle
+add chain=prerouting action=mark-routing dst-address-list=mr-diy-site new-routing-mark=INTERKONEKSI passthrough=yes src-address-list=local
+
+/ip firewall nat
+add chain=srcnat action=masquerade out-interface-list=WAN
+add chain=srcnat action=masquerade out-interface=DIYID2 dst-address-list=mr-diy-site
+add chain=dstnat action=dst-nat protocol=tcp dst-address={{EOIP_LOCAL}} dst-port=8080 to-addresses=192.168.0.1 to-ports=80
+add chain=dstnat action=dst-nat protocol=tcp dst-address={{EOIP_LOCAL}} dst-port=80 to-addresses=192.168.1.1 to-ports=80
+
+/ip route
+add dst-address=10.9.9.0/30 gateway={{EOIP_REMOTE}}
+add dst-address=172.18.253.0/24 gateway={{EOIP_REMOTE}}
+add dst-address=10.21.1.0/30 gateway={{EOIP_REMOTE}}
+add dst-address=172.16.32.0/24 gateway={{EOIP_REMOTE}}
+add distance=1 dst-address=1.1.1.1/32 gateway={{WAN}}
+add check-gateway=ping distance=1 dst-address=0.0.0.0/0 gateway=1.1.1.1 target-scope=30
+add distance=1 dst-address=0.0.0.0/0 gateway={{IK_SERVER}} routing-table=INTERKONEKSI
+add distance=1 dst-address=0.0.0.0/0 gateway={{IK_SERVER}} routing-mark=INTERKONEKSI
+
+/system identity
+set name={{STORE}}
+
+/snmp
+set enabled=yes contact=cs@panducitinet.net location="??" trap-version=2 trap-generators=interfaces
+
+/system clock
+set time-zone-name=Asia/Jakarta
+
+/tool romon
+set enabled=yes secrets="234@master"`;
+
+  templates.hapax_arm = `# ===============================
+# TEMPLATE – hAP ax Lite (ARM) — legacy wlan1
+# ===============================
+
+/interface bridge
+add name=bridge1
+
+/interface bridge port
+add bridge=bridge1 interface=ether2
+add bridge=bridge1 interface=ether3
+add bridge=bridge1 interface=wlan1
+
+/interface eoip
+add local-address={{EOIP_LOCAL}} name=DIYID2 remote-address={{EOIP_REMOTE}} tunnel-id={{TUNNEL}}
+
+/interface l2tp-client
+add connect-to=diyid2.panducitinet.com name=DIYID-L2TP user={{STORE}} password="234@master"
+
+/interface ovpn-client
+add connect-to=diyid2.panducitinet.com name=DIYID-OVPN user={{STORE}} password="234@master"
+
+/interface list
+add name=WAN
+add name=LAN
+
+/interface list member
+add interface=ether4 list=WAN
+add interface=ether1 list=WAN
+add interface=bridge1 list=LAN
+
+/interface wireless security-profiles
+set [ find default=yes ] name=default mode=dynamic-keys authentication-types=wpa-psk,wpa2-psk wpa-pre-shared-key="w1f1@mrdiy!" wpa2-pre-shared-key="w1f1@mrdiy!"
+
+/interface wireless
+set wlan1 ssid="MR DIY {{STORE}}" mode=ap-bridge disabled=no
+
+/ip address
+add address={{LAN}}/24 interface=bridge1
+add address={{IK_STORE}} interface=DIYID2
+add address=192.168.1.5/24 interface=ether4
+
+/ip pool
+add name=dhcp_pool1 ranges={{LAN_POOL_START}}-{{LAN_POOL_END}}
+
+/ip dhcp-server
+add address-pool=dhcp_pool1 interface=bridge1 name=dhcp1
+
+/ip dhcp-server network
+add address={{LAN_NET}}.0/24 gateway={{LAN}}
+
+/ip dhcp-client
+add interface=ether1 add-default-route=yes use-peer-dns=no default-route-distance=2
+add interface=ether1 add-default-route=yes use-peer-dns=yes default-route-distance=1
+
+/ip dns
+set allow-remote-requests=yes servers=1.1.1.1,8.8.8.8
+
+/ip firewall address-list
+add list=local address={{LAN_NET}}.0/24
+add list=mr-diy-site address=diyid2u.com
+add list=mr-diy-site address=diyftp.panducitinet.com
+add list=mr-diy-site address=custom1.panducitinet.com
+add list=mr-diy-site address=custom2.panducitinet.com
+add list=mr-diy-site address=autocountmrdiy.id
+add list=mr-diy-site address=fastmrdiy.id
+add list=mr-diy-site address=essmrdiy.co.id
+add list=mr-diy-site address=iderp.mrdiy.com
+
+/ip firewall filter
+add action=reject chain=forward comment=TCP-YOUTUBE content=www.youtube.com dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-thetinytask.com content=thetinytask.com dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-googlevideo content=googlevideo dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-soundcloud content=soundcloud dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-ytmig content=ytmig dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-twitter content=twitter dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-facebook content=facebook dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-instagram content=instagram dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-vidio content=vidio dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-dailymotion content=dailymotion dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-metube content=metube dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-twitch content=twitch dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-vimeo content=vimeo dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-metacafe content=metacafe dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-veoh content=veoh dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-mytelkomsel content=mytelkomsel dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-indosatooredo content=indosatooredo dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-myxl content=myxl dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-tinytask.net content=tinytask.net dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+
+/ip firewall mangle
+add chain=prerouting action=mark-routing dst-address-list=mr-diy-site new-routing-mark=INTERKONEKSI passthrough=yes src-address-list=local
+
+/ip firewall nat
+add chain=srcnat action=masquerade out-interface-list=WAN
+add chain=srcnat action=masquerade out-interface=DIYID2 dst-address-list=mr-diy-site
+
+/ip route
+add disabled=no dst-address=10.9.9.0/30 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add disabled=no distance=1 dst-address=172.18.253.0/24 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add disabled=no dst-address=10.21.1.0/30 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add disabled=no dst-address=172.16.32.0/24 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add comment="Cek FO" disabled=no distance=1 dst-address=1.1.1.1/32 gateway=192.168.1.1 scope=10 target-scope=10 
+add comment="Cek 4G" disabled=no distance=2 dst-address=8.8.8.8/32 gateway=192.168.0.1 scope=10 target-scope=10
+add check-gateway=ping comment="Recursive FO" disabled=no distance=1 dst-address=0.0.0.0/0 gateway=1.1.1.1 scope=30 target-scope=11
+add check-gateway=ping comment="Recursive 4G" disabled=no distance=2 dst-address=0.0.0.0/0 gateway=8.8.8.8 scope=30 target-scope=11
+add distance=1 dst-address=0.0.0.0/0 gateway={{IK_SERVER}} routing-table=INTERKONEKSI
+/system identity
+set name={{STORE}}
+
+/snmp
+set enabled=yes
+
+/system clock
+set time-zone-name=Asia/Jakarta
+
+/tool romon
+set enabled=yes secrets="234@master"`;
+
+  templates.hapax_wave2 = `# ===============================
+# TEMPLATE – hAP ax Lite (wave2)
+# ===============================
+
+/interface bridge
+add name=bridge1
+port add interface=ether2 bridge=bridge1
+
+/interface l2tp-client
+add connect-to=diyid2.panducitinet.com disabled=no name=DIYID-L2TP user={{STORE}} password=234@master
+
+/interface eoip
+add local-address={{EOIP_LOCAL}} name=DIYID2 remote-address={{EOIP_REMOTE}} tunnel-id={{TUNNEL}}
+
+/interface list
+add name=WAN
+add name=LAN
+
+/interface list member
+add interface=ether1 list=WAN
+add interface=ether4 list=WAN
+add interface=bridge1 list=LAN
+
+/interface wifiwave2 channel
+add disabled=no name=channel1
+
+/interface wifiwave2 security
+add authentication-types=wpa-psk,wpa2-psk disabled=no group-encryption=tkip name=sec1 passphrase="w1f1@mrdiy!"
+
+/interface wifiwave2 configuration
+add channel=channel1 disabled=no mode=ap name=cfg1 security=sec1 ssid="MR DIY {{STORE}}"
+
+/interface wifiwave2
+set [ find default-name=wifi1 ] channel=channel1 configuration=cfg1 configuration.mode=ap disabled=no security=sec1
+
+/interface bridge port
+add bridge=bridge1 interface=ether3
+add bridge=bridge1 interface=wifi1
+
+/ip address
+add address={{LAN}}/24 interface=bridge1
+add address={{IK_STORE}} interface=DIYID2
+
+/ip pool
+add name=dhcp_pool5 ranges={{LAN_POOL_START}}-{{LAN_POOL_END}}
+
+/ip dhcp-server
+add address-pool=dhcp_pool5 interface=bridge1 name=dhcp1
+
+/ip dhcp-server network
+add address={{LAN_NET}}.0/24 gateway={{LAN}}
+
+/ip dhcp-client
+add add-default-route=yes interface=ether1 use-peer-dns=no default-route-distance=2
+add add-default-route=no interface=ether4
+
+/ip dns
+set allow-remote-requests=yes servers=1.1.1.1,8.8.8.8
+
+/routing table
+add disabled=no fib name=INTERKONEKSI
+
+/ip firewall address-list
+add address={{LAN_NET}}.0/24 list=local
+add address=diyid2u.com list=mr-diy-site
+add address=diyftp.panducitinet.com list=mr-diy-site
+add address=custom1.panducitinet.com list=mr-diy-site
+add address=custom2.panducitinet.com list=mr-diy-site
+add address=autocountmrdiy.id comment=AUTOCOUNTMRDIY list=mr-diy-site
+add address=fastmrdiy.id comment=FASTMRDIY list=mr-diy-site
+add address=essmrdiy.co.id comment=ESSMRDIY list=mr-diy-site
+add address=iderp.mrdiy.com comment=IDERP.MRDIY list=mr-diy-site
+
+/ip firewall filter
+add action=reject chain=forward comment=TCP-YOUTUBE content=www.youtube.com dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-thetinytask.com content=thetinytask.com dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-googlevideo content=googlevideo dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-soundcloud content=soundcloud dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-ytmig content=ytmig dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-twitter content=twitter dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-facebook content=facebook dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-instagram content=instagram dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-vidio content=vidio dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-dailymotion content=dailymotion dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-metube content=metube dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-twitch content=twitch dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-vimeo content=vimeo dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-metacafe content=metacafe dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-veoh content=veoh dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-mytelkomsel content=mytelkomsel dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-indosatooredo content=indosatooredo dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-myxl content=myxl dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+add action=reject chain=forward comment=TCP-tinytask.net content=tinytask.net dst-port=443 in-interface=bridge1 protocol=tcp reject-with=tcp-reset
+
+/ip firewall mangle
+add action=mark-routing chain=prerouting dst-address-list=mr-diy-site new-routing-mark=INTERKONEKSI passthrough=yes src-address-list=local
+
+/ip firewall nat
+add action=masquerade chain=srcnat out-interface-list=WAN
+add action=masquerade chain=srcnat comment=INTERKONEKSI dst-address-list=mr-diy-site out-interface=DIYID2
+add action=dst-nat chain=dstnat comment=MODEM-4G dst-address={{EOIP_LOCAL}} dst-port=8080 protocol=tcp to-addresses=192.168.0.1 to-ports=80
+add action=dst-nat chain=dstnat comment=MODEM-FO dst-address={{EOIP_LOCAL}} dst-port=80 protocol=tcp to-addresses=192.168.1.1 to-ports=80
+
+/ip route
+add disabled=no dst-address=10.9.9.0/30 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add disabled=no distance=1 dst-address=172.18.253.0/24 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add disabled=no dst-address=10.21.1.0/30 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add disabled=no dst-address=172.16.32.0/24 gateway={{EOIP_REMOTE}} routing-table=main suppress-hw-offload=no
+add comment="Cek FO" disabled=no distance=1 dst-address=1.1.1.1/32 gateway=192.168.1.1 scope=10 target-scope=10 
+add comment="Cek 4G" disabled=no distance=2 dst-address=8.8.8.8/32 gateway=192.168.0.1 scope=10 target-scope=10
+add check-gateway=ping comment="Recursive FO" disabled=no distance=1 dst-address=0.0.0.0/0 gateway=1.1.1.1 scope=30 target-scope=11
+add check-gateway=ping comment="Recursive 4G" disabled=no distance=2 dst-address=0.0.0.0/0 gateway=8.8.8.8 scope=30 target-scope=11
+add distance=1 dst-address=0.0.0.0/0 gateway={{IK_SERVER}} routing-table=INTERKONEKSI
+
+/system identity
+set name={{STORE}}
+
+/snmp
+set enabled=yes contact=cs@panducitinet.net location="??" trap-version=2 trap-generators=interfaces
+
+/system clock
+set time-zone-name=Asia/Jakarta
+
+/tool romon
+set enabled=yes secrets="234@master"`;
+
+  // Helper functions (IP math dll) - sama seperti sebelumnya
+  function ipParts(ip){ return ip.split('.').map(x=>parseInt(x,10)); }
+  function ipToStr(p){ return p.join('.'); }
+  function ipAdd(ip, step){
+    let p = ipParts(ip);
+    let carry = step;
+    for(let i=3;i>=0;i--){ let s = p[i] + carry; p[i] = s & 255; carry = Math.floor(s/256); }
+    return ipToStr(p);
+  }
+  function computeIKFromStoreBase(baseIP){
+    let p = baseIP.split('.').map(Number);
+    let last = p[3];
+    if(last % 2 !== 0) last += 1;
+    const store = `${p[0]}.${p[1]}.${p[2]}.${last}`;
+    const gateway = `${p[0]}.${p[1]}.${p[2]}.${last-1}`;
+    const network = `${p[0]}.${p[1]}.${p[2]}.${last-2}`;
+    return { IK_NET: network, IK_SERVER: gateway, IK_STORE: store + '/30' };
+  }
+  function computeLanParts(lanInput){
+    let parts = lanInput.split('.');
+    let net = parts.slice(0,3).join('.');
+    return { LAN: lanInput, LAN_NET: net, LAN_POOL_START: net+".2", LAN_POOL_END: net+".254" };
+  }
+  function replaceAll(str, map){
+    let out = str;
+    Object.keys(map).forEach(k=>{
+      let re = new RegExp('\\{\\{\\s*' + k + '\\s*\\}\\}', 'g');
+      out = out.replace(re, map[k]);
+    });
+    return out;
+  }
+
+  function generateConfigSingle(storeName, tunnelId, ikBase, lanIp){
+    let tpl = templates[modelEl.value];
+    let ik = computeIKFromStoreBase(ikBase);
+    let lanObj = computeLanParts(lanIp);
+    let map = {
+      STORE: storeName, WAN: wanEl.value, EOIP_LOCAL: eoipLocalEl.value, EOIP_REMOTE: eoipRemoteEl.value,
+      TUNNEL: tunnelId, LAN: lanObj.LAN, LAN_NET: lanObj.LAN_NET, LAN_POOL_START: lanObj.LAN_POOL_START,
+      LAN_POOL_END: lanObj.LAN_POOL_END, IK_STORE: ik.IK_STORE, IK_SERVER: ik.IK_SERVER, IK_NET: ik.IK_NET
+    };
+    return replaceAll(tpl, map);
+  }
+
+  const modelEl = document.getElementById('model');
+  const storeEl = document.getElementById('store');
+  const wanEl = document.getElementById('wan');
+  const eoipLocalEl = document.getElementById('eoipLocal');
+  const eoipRemoteEl = document.getElementById('eoipRemote');
+  const ikBaseEl = document.getElementById('ikBase');
+  const tunnelEl = document.getElementById('tunnel');
+  const lanEl = document.getElementById('lan');
+  const editor = document.getElementById('editor');
+
+  function loadTemplateAndPreview(){
+    let tpl = templates[modelEl.value];
+    if(tpl) editor.value = tpl;
+    else editor.value = templates.haplite;
+    const storeName = storeEl.value || 'STORE1';
+    const tunnelId = parseInt(tunnelEl.value || '12067',10);
+    const ikBase = ikBaseEl.value;
+    const lanVal = lanEl.value;
+    editor.value = generateConfigSingle(storeName, tunnelId, ikBase, lanVal);
+  }
+
+  document.getElementById('btnGen').addEventListener('click', ()=>{
+    const storeName = storeEl.value || 'STORE1';
+    const tunnelId = parseInt(tunnelEl.value || '12067',10);
+    const ikBase = ikBaseEl.value;
+    const lanVal = lanEl.value;
+    editor.value = generateConfigSingle(storeName, tunnelId, ikBase, lanVal);
+  });
+  document.getElementById('btnRsc').addEventListener('click', ()=>{
+    const content = editor.value;
+    const name = (storeEl.value||'config').replace(/\s/g,'_');
+    const blob = new Blob([content], {type:'text/plain'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name + '.rsc';
+    a.click();
+  });
+  document.getElementById('btnZip').addEventListener('click', async ()=>{
+    let count = Math.max(1, parseInt(document.getElementById('count').value)||1);
+    let prefix = document.getElementById('prefix').value||'STORE';
+    let zip = new JSZip();
+    let baseIK = ikBaseEl.value;
+    let baseTunnel = parseInt(tunnelEl.value || '12067',10);
+    let baseLan = lanEl.value;
+    for(let i=0;i<count;i++){
+      let idx = i+1;
+      let storeId = prefix + String(idx).padStart(3,'0');
+      let ikStore = ipAdd(baseIK, i*4);
+      let tun = baseTunnel + i;
+      let script = generateConfigSingle(storeId, tun, ikStore, baseLan);
+      zip.file(storeId+'.rsc', script);
+    }
+    let blob = await zip.generateAsync({type:'blob'});
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mikrotik_batch_${Date.now()}.zip`;
+    a.click();
+  });
+  document.getElementById('btnCopy').addEventListener('click', async()=>{
+    await navigator.clipboard.writeText(editor.value);
+    alert('Config copied to clipboard');
+  });
+  document.getElementById('btnReset').addEventListener('click', ()=>{
+    loadTemplateAndPreview();
+  });
+  modelEl.addEventListener('change', ()=>{ loadTemplateAndPreview(); });
+  const inputElements = [storeEl, wanEl, eoipLocalEl, eoipRemoteEl, ikBaseEl, tunnelEl, lanEl];
+  inputElements.forEach(inp=> inp.addEventListener('input', ()=> loadTemplateAndPreview()));
+
+  checkSession();
+</script>
+</body>
+</html>
